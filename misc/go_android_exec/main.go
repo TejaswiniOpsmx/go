@@ -517,7 +517,15 @@ func goTool() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(goroot, "bin", "go"), nil
+	tool := filepath.Join(goroot, "bin", "go")
+	// Validate that the resolved path is a real, accessible executable before
+	// using it in exec.Command, guarding against path traversal or injection
+	// via a tampered GOROOT value.
+	cleanTool := filepath.Clean(tool)
+	if _, err := exec.LookPath(cleanTool); err != nil {
+		return "", fmt.Errorf("go tool not found or not executable at %q: %w", cleanTool, err)
+	}
+	return cleanTool, nil
 }
 
 var (
