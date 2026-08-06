@@ -299,7 +299,11 @@ func pkgPath() (importPath string, isStd bool, modPath, modDir string, err error
 	if err != nil {
 		return errorf("%w", err)
 	}
-	cmd := exec.Command(goTool, "list", "-e", "-f", "{{.ImportPath}}:{{.Standard}}{{with .Module}}:{{.Path}}:{{.Dir}}{{end}}", ".")
+	goToolPath, err := exec.LookPath(goTool)
+	if err != nil {
+		return errorf("go tool not found at %q: %w", goTool, err)
+	}
+	cmd := exec.Command(goToolPath, "list", "-e", "-f", "{{.ImportPath}}:{{.Standard}}{{with .Module}}:{{.Path}}:{{.Dir}}{{end}}", ".")
 	out, err := cmd.Output()
 	if err != nil {
 		if ee, ok := err.(*exec.ExitError); ok && len(ee.Stderr) > 0 {
